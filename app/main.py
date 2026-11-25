@@ -14,6 +14,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # Shutdown: close the shared connection pool, if it was ever created.
     if get_http_client.cache_info().currsize:
         await get_http_client().aclose()
+        get_http_client.cache_clear()  # a later start (e.g. the next test) gets a fresh one
 
 
 app = FastAPI(title="Sparring API", lifespan=lifespan)

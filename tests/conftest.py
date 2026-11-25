@@ -52,5 +52,9 @@ def client(request: pytest.FixtureRequest) -> Iterator[TestClient]:
         app.dependency_overrides[get_judge] = lambda: FakeJudge([])
 
     access_code = settings.access_codes[0].get_secret_value()
-    yield TestClient(app, headers={"X-Access-Code": access_code})
+    # `with` keeps ONE event loop for the whole test, like uvicorn in production, and runs
+    # the app's lifespan. Without it every request gets a new loop, and the shared HTTP
+    # client (bound to the first one) fails with "Event loop is closed".
+    with TestClient(app, headers={"X-Access-Code": access_code}) as test_client:
+        yield test_client
     app.dependency_overrides.clear()  # so one test does not leak into the next
