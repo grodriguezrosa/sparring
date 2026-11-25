@@ -21,6 +21,7 @@ def make_test_settings() -> Settings:
         elevenlabs_api_key=SecretStr("test-elevenlabs-key"),
         elevenlabs_agent_id="agent_test",
         agent_llm_secret=SecretStr(TEST_AGENT_LLM_SECRET),
+        ai_gateway_api_key=SecretStr("test-gateway-key"),
         access_codes=[SecretStr(TEST_ACCESS_CODE)],
     )
 
