@@ -6,6 +6,7 @@ import pytest
 
 from app.judge.base import AnswerToJudge, Assessment
 from app.judge.fake import FakeJudge
+from app.llm.base import ChatMessage
 from app.schemas.agent_llm import IncomingMessage
 from app.services.interview_flow import (
     MAX_FOLLOW_UPS_PER_TOPIC,
@@ -106,6 +107,28 @@ async def test_the_first_answer_opens_the_interview_without_scoring() -> None:
 
     assert directive == Directive(move="open", topic_index=0)
     assert judge.items == []
+
+
+async def test_keeps_the_spoken_transcript_for_the_report() -> None:
+    progress = InterviewProgress()
+    turns = history(GREETING, READY, OPENING, ("user", "Uso pytest."))
+    await next_directive(
+        progress, make_plan(), turns[:3], FakeJudge([]), started_at=START, now=START
+    )
+    await next_directive(progress, make_plan(), turns, FakeJudge([]), started_at=START, now=START)
+
+    assert progress.transcript == [
+        ChatMessage(role="assistant", content=GREETING[1]),
+        ChatMessage(role="user", content=READY[1]),
+        ChatMessage(role="assistant", content=OPENING[1]),
+        ChatMessage(role="user", content="Uso pytest."),
+    ]
+
+    # A late, repeated call for an earlier turn must not shorten it.
+    await next_directive(
+        progress, make_plan(), turns[:3], FakeJudge([]), started_at=START, now=START
+    )
+    assert len(progress.transcript) == 4
 
 
 async def test_scores_the_last_answer_against_the_current_topic() -> None:

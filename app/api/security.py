@@ -21,7 +21,12 @@ def require_access_code(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing or invalid access code.",
         )
-    return hashlib.sha256(x_access_code.encode()).hexdigest()[:16]
+    return access_id_for(x_access_code)
+
+
+def access_id_for(access_code: str) -> str:
+    """Short, non-reversible id of an access code (first 16 hex chars of its SHA-256)."""
+    return hashlib.sha256(access_code.encode()).hexdigest()[:16]
 
 
 def require_agent_llm_secret(

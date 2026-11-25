@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from typing import Literal
 
 from app.judge.base import AnswerToJudge, Assessment, Judge, JudgeError
+from app.llm.base import ChatMessage
 from app.schemas.agent_llm import IncomingMessage
 from app.schemas.interview_plan import InterviewPlan
 
@@ -57,6 +58,9 @@ class InterviewProgress:
     # Candidate turn number -> the decision taken for it, so repeated calls reuse it.
     directives: dict[int, Directive] = field(default_factory=dict)
     answers: list[ScoredAnswer] = field(default_factory=list)
+    # The spoken turns so far, for the final report. Kept in memory only, and dropped with
+    # the session (SESSION_TTL); never logged.
+    transcript: list[ChatMessage] = field(default_factory=list)
     # One turn at a time per interview: two simultaneous calls must not both score.
     lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False, compare=False)
 
@@ -92,6 +96,9 @@ async def next_directive(
     """Decide the interviewer's move for the latest candidate turn, scoring it if needed."""
     turn = sum(1 for message in history if message.role == "user" and message.content)
     async with progress.lock:
+        spoken = _spoken_turns(history)
+        if len(spoken) >= len(progress.transcript):  # a late, repeated call must not shorten it
+            progress.transcript = spoken
         if turn in progress.directives:
             return progress.directives[turn]
         directive = await _decide(progress, plan, history, judge, started_at=started_at, now=now)
@@ -154,6 +161,14 @@ def _advance(
         progress.follow_ups = progress.rephrases = 0
         progress.topic_started_at = now
     return Directive(move=move, topic_index=progress.topic_index)
+
+
+def _spoken_turns(history: Sequence[IncomingMessage]) -> list[ChatMessage]:
+    return [
+        ChatMessage(role="user" if m.role == "user" else "assistant", content=m.content)
+        for m in history
+        if m.role in {"user", "assistant"} and m.content
+    ]
 
 
 def _wrapped_up(progress: InterviewProgress) -> bool:

@@ -95,11 +95,12 @@ sparring/
 - The ElevenLabs agent has authentication enabled, so it only accepts signed URLs. The ElevenLabs key is restricted to "ElevenLabs Agents = Write" (signed URLs require `convai_write`), everything else "No access".
 - Cost protection, in layers:
   1. ElevenLabs agent limits (dashboard): concurrency 1, low daily conversation limit, max conversation duration 35 min (the default of 10 min would cut interviews short).
-  2. Access codes: every paid endpoint (`/profile`, `/interview-plan`, `/voice-session`) requires the `X-Access-Code` header (`app/api/security.py`, codes in `ACCESS_CODES`, compared with `secrets.compare_digest`). `/health` stays open. Invite codes, not user accounts (those come in phase 2).
+  2. Access codes: every paid endpoint (`/profile`, `/interview-plan`, `/voice-session`, `/interview-report`) requires the `X-Access-Code` header (`app/api/security.py`, codes in `ACCESS_CODES`, compared with `secrets.compare_digest`). `/health` stays open. Invite codes, not user accounts (those come in phase 2).
   3. Per-code daily quota for voice sessions (`app/services/quota.py`, 429 + `Retry-After`; refunded if the provider fails). In memory: valid for a single instance and reset on restart; it must move to Postgres before running more than one instance.
 - Voice sessions: `POST /voice-session` receives the interview plan and stores `conversation_id -> plan` (`app/services/conversations.py`, in memory, 2 h TTL, same single-instance limits as the quota). The plan comes back from the client, so it is untrusted data like the CV it was built from: size-bounded on input, and always delimited when it is put into a prompt.
 - Voice turns: the ElevenLabs agent uses `POST /v1/chat/completions` (`app/api/agent_llm.py`) as its custom LLM. It is authenticated with `AGENT_LLM_SECRET` as a Bearer token (not with access codes), finds the conversation through the `<conversation_id>{{system__conversation_id}}</conversation_id>` marker in the agent's stub prompt (`AGENT_PROMPT_STUB`), returns 404 for unknown conversations, replaces ElevenLabs' system prompt with ours (`app/services/interviewer.py`, plan delimited, scoring signals excluded) and streams DeepSeek's reply as OpenAI SSE chunks.
 - Scoring (ADR 0003): before replying, the endpoint scores the candidate's latest answer with the judge (`app/judge/`, Jev pinned in `JEV_MODEL`) against the current topic's `good_answer_signals`. `app/services/interview_flow.py` holds the policy (follow up / rephrase / next topic / wrap up; thresholds are constants with tests) and the per-conversation progress, which reuses the decision when the same turn is requested twice. The interviewer prompt only receives the move, referring to topics by number. If the judge fails, the turn goes unscored and the policy falls back to its limits; never block the interview on the judge.
+- Final report: `POST /interview-report` (`app/services/report.py`). Topic statuses (demonstrated / partial / not demonstrated / not scored / not covered, from the best scored answer per topic) and the 0-10 importance-weighted score are computed in code; DeepSeek only writes the feedback (strengths, mistakes, model answer, what to reinforce) from the transcript, delimited as untrusted data. The spoken transcript is kept in memory with the conversation progress and dropped with the session (2 h TTL), so the report must be requested within that window. Only the access code that started the interview can read it: any other code gets the same 404 as an unknown conversation. Served with `Cache-Control: no-store`.
 
 ## Resolved decisions
 
@@ -118,4 +119,4 @@ Significant architecture decisions get a record in `docs/decisions/` (ADR format
 
 ## Out of the MVP
 
-Multiple offers/CVs per user, live code editor, history and progress, paid accounts, English interviews.
+Multiple offers/CVs per user, technical tests in an in-browser code editor, history and progress, paid accounts, English interviews.

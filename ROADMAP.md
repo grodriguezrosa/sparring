@@ -26,8 +26,8 @@ Goal: someone else can use it without me being there.
 
 - [x] Rubric derived from the job offer and scoring of each answer: each plan topic's `good_answer_signals`, scored by Jev (`app/judge/`, ADR 0001).
 - [x] Decide whether to follow up or move on based on the score (`app/services/interview_flow.py`, ADR 0003).
-- [ ] Tune the scoring policy thresholds against real interviews and human judgement.
-- [ ] Final report: scores per criterion, fit with the offer, mistakes and model answers.
+- [ ] Tune the scoring policy thresholds against real interviews and human judgement. Known case: an honest "I don't know" gets rephrased instead of moving on.
+- [x] Final report: scores per criterion, fit with the offer, mistakes and model answers (`POST /interview-report`).
 - [ ] Text extraction from PDF and Word CVs.
 - [ ] Protection against instructions injected in the CV and the job offer.
 - [ ] Choose the cloud for the database (AWS RDS or Google Cloud SQL, free offers; see open decisions in `CLAUDE.md`), in an EU region, with a budget alert.
@@ -44,7 +44,11 @@ Exit criterion: 3 or 4 different people complete an interview and find the repor
 
 - [ ] Multiple job offers and CVs per user, to prepare several processes in parallel.
 - [ ] User accounts.
-- [ ] Live code editor during the interview (Python exercises).
+- [ ] Technical tests: a code editor (IDE-like) in the frontend where the candidate solves a technical exercise.
+  - Exercises derived from the job offer and the interview plan (stack, level, gaps found in the interview).
+  - Run the candidate's code against hidden tests in an isolated sandbox (never on the backend host), with time and memory limits.
+  - Score correctness (tests passed) plus code quality, and add the result to the final report.
+  - Open question: as a separate stage after the voice interview, or live during it with the interviewer commenting on the code.
 - [ ] Session history and progress.
 
 ## Phase 3: Growth
