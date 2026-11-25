@@ -9,13 +9,13 @@ from fastapi.testclient import TestClient
 from app.api.deps import get_conversation_store, get_judge, get_llm
 from app.config import get_settings
 from app.judge.base import Assessment
-from app.judge.fake import FakeJudge
 from app.llm.base import ChatMessage, LLMClient, LLMProviderError
-from app.llm.fake import FakeLLM
 from app.main import app
 from app.services.conversations import ConversationStore
 from app.services.interview_flow import ScoredAnswer
 from tests.conftest import TEST_AGENT_LLM_SECRET
+from tests.fakes.judge import FakeJudge
+from tests.fakes.llm import FakeLLM
 from tests.plans import make_plan
 
 PATH = "/v1/chat/completions"

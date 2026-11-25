@@ -5,7 +5,6 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.judge.base import AnswerToJudge, Assessment
-from app.judge.fake import FakeJudge
 from app.llm.base import ChatMessage
 from app.schemas.agent_llm import IncomingMessage
 from app.services.interview_flow import (
@@ -15,6 +14,7 @@ from app.services.interview_flow import (
     choose_move,
     next_directive,
 )
+from tests.fakes.judge import FakeJudge
 from tests.plans import make_plan
 
 pytestmark = pytest.mark.anyio

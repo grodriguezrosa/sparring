@@ -9,8 +9,8 @@ from pydantic import SecretStr, ValidationError
 
 from app.config import get_settings
 from app.judge.base import AnswerToJudge, Assessment, Judge, JudgeError
-from app.judge.fake import FakeJudge
 from app.judge.jev import JevJudge
+from tests.fakes.judge import FakeJudge
 
 pytestmark = pytest.mark.anyio
 

@@ -10,7 +10,6 @@ from app.api.security import access_id_for
 from app.config import get_settings
 from app.judge.base import Assessment
 from app.llm.base import ChatMessage
-from app.llm.fake import FakeLLM
 from app.llm.untrusted import TAG
 from app.main import app
 from app.schemas.interview_plan import Importance, InterviewPlan
@@ -18,6 +17,7 @@ from app.services.conversations import ConversationStore
 from app.services.interview_flow import AnswerMove, InterviewProgress, ScoredAnswer
 from app.services.report import overall_score, topic_results
 from tests.conftest import TEST_ACCESS_CODE
+from tests.fakes.llm import FakeLLM
 from tests.plans import make_plan, make_topic
 
 PATH = "/interview-report"

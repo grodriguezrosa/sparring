@@ -53,9 +53,10 @@ sparring/
     services/      #   business logic (prompts, orchestration); routers only call it
     schemas/       #   Pydantic input/output models, one file per topic
     config.py      #   Settings (pydantic-settings) + get_settings()
-    llm/           #   LLMClient (Protocol: complete + stream), DeepSeekLLM, FakeLLM, generate_structured, delimit()
+    llm/           #   LLMClient (Protocol: complete + stream), DeepSeekLLM, generate_structured, delimit()
+    judge/         #   Judge (Protocol), JevJudge (answer scoring through the Vercel AI Gateway)
     voice/         #   VoiceProvider (Protocol), ElevenLabsVoice (single-use signed URLs + conversation_id)
-  tests/           # pytest tests
+  tests/           # pytest tests; fakes/ holds the test doubles (FakeLLM, FakeJudge), never imported by app/
   scripts/         # developer scripts (preflight.py: pre-publish checks)
   .githooks/       # versioned git hooks (pre-push), installed with `make hooks`
   docs/decisions/  # architecture decision records (ADRs), one file per decision
@@ -84,7 +85,7 @@ sparring/
 - Configuration and keys via environment variables (`.env` kept out of version control). Never keys in the code.
 - LLM calls are wrapped in their own module (`app/llm/`) so the provider can be swapped without touching the rest.
 - Structured LLM outputs validated with Pydantic; on failure, retry once and return a clear error. Always use `app.llm.structured.generate_structured`.
-- Tests without network: use `FakeLLM` or `httpx.MockTransport`. No real calls outside `live` tests.
+- Tests without network: use the doubles in `tests/fakes/` (`FakeLLM`, `FakeJudge`) or `httpx.MockTransport`. No real calls outside `live` tests.
 
 ## Security and privacy
 

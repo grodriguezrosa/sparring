@@ -6,10 +6,10 @@ from pydantic import SecretStr, ValidationError
 
 from app.api.deps import get_conversation_store, get_judge, get_voice_quota
 from app.config import Settings, get_settings
-from app.judge.fake import FakeJudge
 from app.main import app
 from app.services.conversations import ConversationStore
 from app.services.quota import DailyQuota
+from tests.fakes.judge import FakeJudge
 
 TEST_ACCESS_CODE = "test-access-code-0123456789"
 TEST_VOICE_LIMIT = 3
