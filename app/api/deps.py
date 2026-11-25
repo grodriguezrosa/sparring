@@ -5,6 +5,8 @@ import httpx
 from fastapi import Depends
 
 from app.config import Settings, get_settings
+from app.judge.base import Judge
+from app.judge.jev import JevJudge
 from app.llm.base import LLMClient
 from app.llm.deepseek import DeepSeekLLM
 from app.services.conversations import ConversationStore
@@ -32,6 +34,19 @@ def get_llm(
         api_key=settings.deepseek_api_key,
         base_url=settings.deepseek_base_url,
         model=settings.deepseek_model,
+        http_client=http_client,
+    )
+
+
+def get_judge(
+    settings: Annotated[Settings, Depends(get_settings)],
+    http_client: Annotated[httpx.AsyncClient, Depends(get_http_client)],
+) -> Judge:
+    """The judge that scores interview answers. Tests replace it with FakeJudge."""
+    return JevJudge(
+        api_key=settings.ai_gateway_api_key,
+        base_url=settings.ai_gateway_base_url,
+        model=settings.jev_model,
         http_client=http_client,
     )
 

@@ -36,7 +36,7 @@ Browser (Next.js) ──── audio ────► ElevenLabs ──► DeepSe
 | API | FastAPI (Python 3.12) |
 | Voice | ElevenLabs (conversational agent) |
 | Conversation | DeepSeek |
-| Scoring | Jev, via Vercel AI Gateway (to be confirmed) |
+| Scoring | Jev, via Vercel AI Gateway (ADR 0001) |
 | Data | Managed PostgreSQL on AWS (RDS) or Google Cloud (Cloud SQL), free offers (to be decided) |
 | Deployment | Container, preferably on the same cloud as the database |
 

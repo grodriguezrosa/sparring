@@ -24,8 +24,9 @@ Exit criterion: I complete a full Python interview with my own job offer and CV.
 
 Goal: someone else can use it without me being there.
 
-- [ ] Rubric derived from the job offer and scoring of each answer (Jev or alternative).
-- [ ] Decide whether to follow up or move on based on the score.
+- [x] Rubric derived from the job offer and scoring of each answer: each plan topic's `good_answer_signals`, scored by Jev (`app/judge/`, ADR 0001).
+- [x] Decide whether to follow up or move on based on the score (`app/services/interview_flow.py`, ADR 0003).
+- [ ] Tune the scoring policy thresholds against real interviews and human judgement.
 - [ ] Final report: scores per criterion, fit with the offer, mistakes and model answers.
 - [ ] Text extraction from PDF and Word CVs.
 - [ ] Protection against instructions injected in the CV and the job offer.

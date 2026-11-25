@@ -1,7 +1,8 @@
 """Custom LLM endpoint for the ElevenLabs agent (ADR 0002).
 
 ElevenLabs calls it on every turn of a voice interview with the conversation so far. We
-find the interview plan for that conversation, build our own interviewer prompt and stream
+find the interview plan for that conversation, score the candidate's last answer to decide
+the next move (ADR 0003), build our own interviewer prompt and stream
 DeepSeek's reply back in the OpenAI Chat Completions streaming format (SSE).
 """
 
@@ -15,11 +16,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 
-from app.api.deps import get_conversation_store, get_llm
+from app.api.deps import get_conversation_store, get_judge, get_llm
 from app.api.security import require_agent_llm_secret
+from app.judge.base import Judge
 from app.llm.base import LLMClient, LLMProviderError
 from app.schemas.agent_llm import ChatCompletionRequest
 from app.services.conversations import ConversationStore
+from app.services.interview_flow import next_directive
 from app.services.interviewer import build_interviewer_messages, conversation_id_from
 
 logger = logging.getLogger(__name__)
@@ -31,6 +34,7 @@ router = APIRouter(tags=["agent-llm"], dependencies=[Depends(require_agent_llm_s
 async def agent_chat_completions(
     request: ChatCompletionRequest,
     llm: Annotated[LLMClient, Depends(get_llm)],
+    judge: Annotated[Judge, Depends(get_judge)],
     conversations: Annotated[ConversationStore, Depends(get_conversation_store)],
 ) -> StreamingResponse:
     """Next interviewer turn for a conversation started with POST /voice-session."""
@@ -40,9 +44,20 @@ async def agent_chat_completions(
         # Fail closed: no plan, no interviewer.
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown or expired conversation.")
 
-    elapsed_minutes = int((conversations.now() - session.started_at).total_seconds() // 60)
+    now = conversations.now()
+    # Scoring happens here, before the reply: ~0.2-0.3 s more per turn, accepted so that
+    # the move always follows from the answer just given (ADR 0003).
+    directive = await next_directive(
+        session.progress,
+        session.plan,
+        request.messages,
+        judge,
+        started_at=session.started_at,
+        now=now,
+    )
+    elapsed_minutes = int((now - session.started_at).total_seconds() // 60)
     messages = build_interviewer_messages(
-        session.plan, request.messages, elapsed_minutes=elapsed_minutes
+        session.plan, request.messages, elapsed_minutes=elapsed_minutes, directive=directive
     )
     chunks = llm.stream(messages=messages)
 

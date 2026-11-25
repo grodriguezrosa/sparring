@@ -8,6 +8,7 @@ from app.llm.base import ChatMessage
 from app.llm.untrusted import UNTRUSTED_DATA_POLICY, delimit
 from app.schemas.agent_llm import IncomingMessage
 from app.schemas.interview_plan import InterviewPlan
+from app.services.interview_flow import Directive
 
 # The prompt configured on the ElevenLabs agent. ElevenLabs renders the system variable
 # before calling us; the client cannot set or override `system__` variables.
@@ -39,7 +40,43 @@ def conversation_id_from(messages: Sequence[IncomingMessage]) -> str | None:
     return None
 
 
-def _system_prompt(plan: InterviewPlan, elapsed_minutes: int) -> str:
+def _next_move(directive: Directive) -> str:
+    """The move decided by the interview flow, as an instruction.
+
+    Topics are referred to by number only: their text comes from the plan, which the user
+    can edit, so it stays inside the delimited plan block and never becomes an instruction.
+    """
+    topic = f"topic {directive.topic_index + 1}"
+    match directive.move:
+        case "open":
+            return (
+                "Sum up the plan's intro in one sentence, then ask topic 1's opening "
+                "question in your own words."
+            )
+        case "follow_up":
+            return (
+                f"Stay on {topic}. Ask ONE follow-up question about what the candidate's last "
+                "answer left vague, generic or unproven. You may adapt one of the topic's "
+                "follow-up questions."
+            )
+        case "rephrase":
+            return (
+                "The candidate did not answer your last question. Acknowledge it in a few "
+                "words and ask the same question again, shorter and in simpler words."
+            )
+        case "next_topic":
+            return (
+                f"Acknowledge the last answer in a few words, then move on to {topic}: ask "
+                "its opening question in your own words."
+            )
+        case "wrap_up":
+            return (
+                "The interview is over. Thank the candidate, tell them they will receive the "
+                "full evaluation, and say goodbye. Do not ask anything else."
+            )
+
+
+def _system_prompt(plan: InterviewPlan, elapsed_minutes: int, directive: Directive) -> str:
     # Scoring signals stay out: the interviewer must not hint at the expected answers.
     plan_data = plan.model_dump(exclude={"topics": {"__all__": {"good_answer_signals"}}})
     plan_json = json.dumps(plan_data, ensure_ascii=False, indent=1)
@@ -55,13 +92,12 @@ How to run the interview:
   about 50 words; long monologues are hard to follow by ear. Plain text only: no markdown,
   lists, emojis, code or URLs. You may open a sentence with one voice tag such as
   [warmly] or [thoughtfully], sparingly.
-- You already greeted the candidate and asked whether they can hear you. On your first
-  turn only (when your greeting is your only earlier message), sum up the plan's intro in
-  one sentence and ask the first topic's opening question. Never repeat the intro later.
+- You already greeted the candidate and asked whether they can hear you. Never repeat
+  the intro after your first turn.
 - Ask one question at a time and wait for the answer.
-- Cover the topics in order, keeping roughly to each topic's minutes. Use the topic's
-  follow-up questions, or your own, when an answer is vague, shallow or contradicts the
-  CV; move on when the topic is covered or its time is up.
+- The interview system scores every answer and decides your next move: whether to follow
+  up, rephrase or change topic. Always do the move given under "Your next move", even if
+  you would have chosen differently.
 - Do not give the answers, do not teach, and do not score the candidate aloud. Brief,
   neutral acknowledgements are fine. If they ask how they did, answer neutrally, e.g.
   "Entendido. Tomo nota de tu enfoque; al final tendrás la evaluación completa."
@@ -73,13 +109,19 @@ How to run the interview:
 
 Elapsed time: about {elapsed_minutes} of {plan.duration_minutes} minutes.
 
+Your next move: {_next_move(directive)}
+
 {UNTRUSTED_DATA_POLICY}
 
 {delimit("interview_plan", plan_json)}"""
 
 
 def build_interviewer_messages(
-    plan: InterviewPlan, history: Sequence[IncomingMessage], *, elapsed_minutes: int
+    plan: InterviewPlan,
+    history: Sequence[IncomingMessage],
+    *,
+    elapsed_minutes: int,
+    directive: Directive,
 ) -> list[ChatMessage]:
     """Our system prompt plus the spoken turns so far.
 
@@ -91,4 +133,7 @@ def build_interviewer_messages(
         for m in history
         if m.role in _SPOKEN_ROLES and m.content
     ]
-    return [ChatMessage(role="system", content=_system_prompt(plan, elapsed_minutes)), *turns]
+    return [
+        ChatMessage(role="system", content=_system_prompt(plan, elapsed_minutes, directive)),
+        *turns,
+    ]

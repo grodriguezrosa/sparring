@@ -4,8 +4,9 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
 
-from app.api.deps import get_conversation_store, get_voice_quota
+from app.api.deps import get_conversation_store, get_judge, get_voice_quota
 from app.config import Settings, get_settings
+from app.judge.fake import FakeJudge
 from app.main import app
 from app.services.conversations import ConversationStore
 from app.services.quota import DailyQuota
@@ -46,6 +47,9 @@ def client(request: pytest.FixtureRequest) -> Iterator[TestClient]:
         conversations = ConversationStore()
         app.dependency_overrides[get_voice_quota] = lambda: quota
         app.dependency_overrides[get_conversation_store] = lambda: conversations
+        # Never the real Jev in normal tests. With no assessments it acts as "judge down";
+        # tests that need scores override get_judge again.
+        app.dependency_overrides[get_judge] = lambda: FakeJudge([])
 
     access_code = settings.access_codes[0].get_secret_value()
     yield TestClient(app, headers={"X-Access-Code": access_code})

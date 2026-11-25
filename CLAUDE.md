@@ -13,7 +13,7 @@ questions come from what the offer asks for and what the CV says, and the evalua
 1. **Setup:** the user pastes the job offer text and uploads their CV (PDF or Word).
 2. **Pre-analysis:** the LLM extracts a structured profile (stack, level, responsibilities, what the CV covers, gaps between CV and offer) and generates an interview plan.
 3. **Voice interview** in Spanish: the interviewer speaks, listens, asks follow-up questions and changes topic depending on how it goes.
-4. **Background scoring:** each answer is scored against a rubric derived from the offer; those scores decide whether to follow up or move on.
+4. **Scoring before each reply:** each answer is scored against a rubric derived from the offer before the interviewer answers; those scores decide whether to follow up or move on (ADR 0003).
 5. **Final report:** scores per criterion, fit with the offer (which requirements were demonstrated and which were not), detected mistakes, model answers and what to work on.
 
 One job offer and one CV per session. Multiple offers/CVs per user is out of the MVP.
@@ -99,6 +99,7 @@ sparring/
   3. Per-code daily quota for voice sessions (`app/services/quota.py`, 429 + `Retry-After`; refunded if the provider fails). In memory: valid for a single instance and reset on restart; it must move to Postgres before running more than one instance.
 - Voice sessions: `POST /voice-session` receives the interview plan and stores `conversation_id -> plan` (`app/services/conversations.py`, in memory, 2 h TTL, same single-instance limits as the quota). The plan comes back from the client, so it is untrusted data like the CV it was built from: size-bounded on input, and always delimited when it is put into a prompt.
 - Voice turns: the ElevenLabs agent uses `POST /v1/chat/completions` (`app/api/agent_llm.py`) as its custom LLM. It is authenticated with `AGENT_LLM_SECRET` as a Bearer token (not with access codes), finds the conversation through the `<conversation_id>{{system__conversation_id}}</conversation_id>` marker in the agent's stub prompt (`AGENT_PROMPT_STUB`), returns 404 for unknown conversations, replaces ElevenLabs' system prompt with ours (`app/services/interviewer.py`, plan delimited, scoring signals excluded) and streams DeepSeek's reply as OpenAI SSE chunks.
+- Scoring (ADR 0003): before replying, the endpoint scores the candidate's latest answer with the judge (`app/judge/`, Jev pinned in `JEV_MODEL`) against the current topic's `good_answer_signals`. `app/services/interview_flow.py` holds the policy (follow up / rephrase / next topic / wrap up; thresholds are constants with tests) and the per-conversation progress, which reuses the decision when the same turn is requested twice. The interviewer prompt only receives the move, referring to topics by number. If the judge fails, the turn goes unscored and the policy falls back to its limits; never block the interview on the judge.
 
 ## Resolved decisions
 
