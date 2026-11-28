@@ -57,11 +57,12 @@ Exit criterion: 3 or 4 different people complete an interview and find the repor
 - [ ] English and other languages.
 - [ ] Pricing model and usage limits.
 - [ ] Possible offering for academies and companies.
+- [ ] Interviewer avatar (postponed). Options reviewed: an open-source 3D head in the browser (TalkingHead, free) or a realistic live avatar provider that plugs into the ElevenLabs agent (Anam fits our signed-URL flow; long sessions need a high-tier plan). Revisit once the voice interview has proven its value.
 
 ## Risks to watch
 
 - **Voice latency:** the response must arrive within 1-2 seconds or it stops feeling like an interview.
-- **Cost per minute:** voice is the most expensive part; calculate it before setting prices.
+- **Cost per minute:** voice is the most expensive part; calculate it before setting prices. We stay on ElevenLabs for now. If cost becomes the blocker, the fallback is a self-built voice layer (Pipecat with a free-tier streaming STT/TTS such as Azure Speech): free voices are intelligible in Spanish, but local Whisper is too slow on CPU for live turns.
 - **Score reliability:** compare scores with human judgement before presenting them as final.
 - **Privacy:** CVs and transcripts are personal data.
 - **Name:** check the domain and trademark (EUIPO) for "Sparring" before investing in branding.
