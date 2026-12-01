@@ -12,7 +12,7 @@ The user provides **the job offer** and **their CV**. From both, the app:
 
 This repository contains **only the backend** (FastAPI). The frontend (Next.js) lives in a separate repository.
 
-> **Status:** work in progress (phase 0 of the [roadmap](ROADMAP.md)). The project foundation is in place (configuration, DeepSeek client, tests and CI); endpoints: `GET /health` and `POST /profile` (job offer + CV as text → structured profile).
+> **Status:** work in progress (phase 0 of the [roadmap](ROADMAP.md)). The project foundation is in place (configuration, DeepSeek client, tests and CI); endpoints: `GET /health`, `POST /cv-text` (CV uploaded as PDF or Word → plain text, nothing stored), `POST /profile` (job offer + CV as text → structured profile) `POST /interview-plan` (profile → interview plan with topics, questions and time per topic) `POST /voice-session` (interview plan → single-use signed URL for the browser to talk to the ElevenLabs agent), `POST /v1/chat/completions` (custom LLM endpoint the ElevenLabs agent calls on every turn; scores the last answer and streams the interviewer's reply) and `POST /interview-report` (final report: per-topic status and scores, feedback, model answers).
 
 ## Architecture
 
@@ -36,9 +36,9 @@ Browser (Next.js) ──── audio ────► ElevenLabs ──► DeepSe
 | API | FastAPI (Python 3.12) |
 | Voice | ElevenLabs (conversational agent) |
 | Conversation | DeepSeek |
-| Scoring | Jev, via Vercel AI Gateway (to be confirmed) |
-| Data | Postgres (Neon or Supabase) |
-| Deployment | Container (Railway, Render or Fly.io) |
+| Scoring | Jev, via Vercel AI Gateway (ADR 0001) |
+| Data | Managed PostgreSQL on AWS (RDS) or Google Cloud (Cloud SQL), free offers (to be decided) |
+| Deployment | Container, preferably on the same cloud as the database |
 
 ## Requirements
 
@@ -51,6 +51,8 @@ make install           # creates .venv and installs the exact versions from uv.l
 cp .env.example .env   # then fill in the keys
 make dev               # development server with auto-reload
 ```
+
+Every endpoint except `/health` and `/v1/chat/completions` requires an access code in the `X-Access-Code` header (one of the `ACCESS_CODES` in `.env`). In `/docs`, fill it in on each request. `/v1/chat/completions` is only for the ElevenLabs agent and requires `Authorization: Bearer <AGENT_LLM_SECRET>`.
 
 With the server running:
 
@@ -67,6 +69,14 @@ make test-live   # tests against real APIs (needs .env and costs money)
 
 Tests marked `live` call real APIs and are excluded by default from `make test` and from CI.
 CI (GitHub Actions, `.github/workflows/ci.yml`) runs `make check` on every push and pull request.
+
+Before publishing a branch, run the preflight checks (branch name, forbidden files, secrets in the pushed commits, clean tree, lock file and `make check`). Install the pre-push hook once per clone so `git push` runs them automatically:
+
+```bash
+make hooks       # git push now runs scripts/preflight.py first
+make preflight   # run the same checks by hand
+```
+
 
 ## Structure
 
