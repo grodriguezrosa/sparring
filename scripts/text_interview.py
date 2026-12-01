@@ -6,9 +6,11 @@ Needs `make dev`, `make tunnel` and `make agent-config URL=...` first. Each run 
 conversation of the agent's daily limit.
 
     uv run python -m scripts.text_interview                      # sample offer + CV
-    uv run python -m scripts.text_interview --offer my_offer.txt --cv my_cv.txt
+    uv run python -m scripts.text_interview --offer my_offer.txt --cv my_cv.pdf
     uv run python -m scripts.text_interview --plan backups/last-plan.json
     uv run python -m scripts.text_interview --say "Sí, te oigo" --say "..."   # non-interactive
+
+The CV can be .txt, .pdf or .docx (PDF and Word go through POST /cv-text).
 """
 
 import argparse
@@ -30,13 +32,36 @@ SAMPLE_CV = Path("tests/fixtures/sample_cv.txt")
 LAST_PLAN = Path("backups/last-plan.json")
 REPLY_TIMEOUT_S = 60
 QUIT_WORDS = {"", "salir", "exit", "quit"}
+TEXT_SUFFIXES = {".txt", ".md"}
+
+
+class CVReadError(Exception):
+    """The backend could not read the CV file; the message says why."""
+
+
+def read_cv(api: httpx.Client, cv: Path) -> str:
+    """The CV as text: .txt/.md files as they are, PDF or Word through POST /cv-text.
+
+    Going through the endpoint (not calling the service directly) exercises the same path
+    the frontend will use.
+    """
+    if cv.suffix.lower() in TEXT_SUFFIXES:
+        return cv.read_text(encoding="utf-8")
+    response = api.post("/cv-text", files={"file": (cv.name, cv.read_bytes())})
+    if response.status_code == 413:
+        raise CVReadError(f"{cv} is too large for the backend.")
+    if response.is_error:
+        raise CVReadError(f"{cv}: {response.json().get('detail', response.text)}")
+    text: str = response.json()["text"]
+    return text
 
 
 def build_plan(api: httpx.Client, offer: Path, cv: Path) -> dict[str, Any]:
+    cv_text = read_cv(api, cv)
+    print(f"CV read: {len(cv_text)} characters.")
     print("Analysing the job offer and the CV, then planning the interview (~25 s)...")
     profile = api.post(
-        "/profile",
-        json={"job_offer": offer.read_text(encoding="utf-8"), "cv": cv.read_text(encoding="utf-8")},
+        "/profile", json={"job_offer": offer.read_text(encoding="utf-8"), "cv": cv_text}
     )
     profile.raise_for_status()
     plan = api.post("/interview-plan", json={"profile": profile.json()})
@@ -102,7 +127,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.plan:
             plan = json.loads(args.plan.read_text(encoding="utf-8"))
         else:
-            plan = build_plan(api, args.offer, args.cv)
+            try:
+                plan = build_plan(api, args.offer, args.cv)
+            except CVReadError as error:
+                print(f"Could not read the CV: {error}")
+                return 1
         session = api.post("/voice-session", json={"plan": plan})
         if session.is_error:
             print(f"Could not start the voice session: HTTP {session.status_code} {session.text}")

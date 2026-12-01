@@ -5,13 +5,15 @@ candidate actually gets. At the end it prints the latency report of this convers
 
     make dev ; make tunnel ; make agent-config URL=...      (see CLAUDE.md, Commands)
     uv run python -m scripts.voice_interview --plan backups/last-plan.json
-    uv run python -m scripts.voice_interview --offer my_offer.txt --cv my_cv.txt
+    uv run python -m scripts.voice_interview --offer my_offer.txt --cv my_cv.pdf
 
 Use headphones: otherwise the microphone hears Mateo and he interrupts himself.
 macOS asks for microphone permission for your terminal the first time.
 Needs the `voice` dependency group (pyaudio): `brew install portaudio` once, and
 `make voice-interview` installs the rest.
 Ctrl+C ends the interview. Each run uses one conversation of the agent's daily limit.
+
+The CV can be .txt, .pdf or .docx (PDF and Word go through POST /cv-text).
 """
 
 import argparse
@@ -30,7 +32,7 @@ from elevenlabs.conversational_ai.default_audio_interface import DefaultAudioInt
 
 from app.config import get_settings
 from scripts import latency_report
-from scripts.text_interview import SAMPLE_CV, SAMPLE_OFFER, build_plan
+from scripts.text_interview import SAMPLE_CV, SAMPLE_OFFER, CVReadError, build_plan
 
 METRICS_DELAY_S = 8  # ElevenLabs stores the per-turn metrics a few seconds after the end
 
@@ -62,15 +64,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     settings = get_settings()
     code = settings.access_codes[0].get_secret_value()
     with httpx.Client(base_url=args.api, headers={"X-Access-Code": code}, timeout=120) as api:
-        if args.plan:
-            plan = json.loads(args.plan.read_text(encoding="utf-8"))
-        else:
-            plan = build_plan(api, args.offer, args.cv)
         try:
+            if args.plan:
+                plan = json.loads(args.plan.read_text(encoding="utf-8"))
+            else:
+                plan = build_plan(api, args.offer, args.cv)
             session = api.post("/voice-session", json={"plan": plan})
         except httpx.ConnectError:
             print(f"The backend at {args.api} is not running. Start `make voice-dev` first,")
             print("wait for 'Ready', and run this again in another terminal.")
+            return 1
+        except CVReadError as error:
+            print(f"Could not read the CV: {error}")
             return 1
         if session.is_error:
             print(f"Could not start the voice session: HTTP {session.status_code} {session.text}")

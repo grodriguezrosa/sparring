@@ -74,6 +74,7 @@ sparring/
   1. `make dev` and, in another terminal, `make tunnel` (cloudflared quick tunnel; prints a new `https://*.trycloudflare.com` URL each time).
   2. `make agent-config URL=<tunnel URL>`: points the real ElevenLabs agent at it (`scripts/configure_agent.py`: backs up the agent to `backups/`, changes only the managed fields, verifies limits/voice/tools are unchanged; `--restore <backup>` undoes it).
   3. `make interview`: typed interview through the real agent (`scripts/text_interview.py`; uses one conversation of the agent's daily limit).
+     Spoken instead: `make voice-dev` (backend + tunnel + agent config in one step), then `make voice-interview OFFER=my_offer.txt CV=my_cv.pdf` in another terminal (headphones; `make latency` afterwards). Both take `OFFER=`/`CV=`; the CV may be .txt, .pdf or .docx (PDF and Word go through `POST /cv-text`).
   Quick tunnels die after a while or a network pause ("Tunnel not found"): start a new one and run `make agent-config` again.
 
 ## Backend conventions

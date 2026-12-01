@@ -42,14 +42,14 @@ agent-config:  ## Point the ElevenLabs agent at the tunnel: make agent-config UR
 	@test -n "$(URL)" || (echo "Usage: make agent-config URL=https://xxx.trycloudflare.com" && exit 1)
 	uv run python -m scripts.configure_agent --llm-url $(URL)
 
-interview:  ## Typed interview through the real agent (uses 1 conversation of the daily limit)
-	uv run python -m scripts.text_interview
+interview:  ## Typed interview through the real agent (1 conversation of the daily limit): OFFER=... CV=...
+	uv run python -m scripts.text_interview $(if $(OFFER),--offer $(OFFER)) $(if $(CV),--cv $(CV))
 
 voice-dev:  ## Backend + tunnel + agent config, auto-stops (default 30 min): make voice-dev MINUTES=45
 	uv run python -m scripts.dev_session --minutes $(or $(MINUTES),30)
 
-voice-interview:  ## Spoken interview (needs `make voice-dev` running; headphones): PLAN=backups/last-plan.json
-	uv run --group voice python -m scripts.voice_interview $(if $(PLAN),--plan $(PLAN))
+voice-interview:  ## Spoken interview (needs `make voice-dev`; headphones): OFFER=offer.txt CV=cv.pdf, or PLAN=backups/last-plan.json
+	uv run --group voice python -m scripts.voice_interview $(if $(PLAN),--plan $(PLAN)) $(if $(OFFER),--offer $(OFFER)) $(if $(CV),--cv $(CV))
 
 latency:  ## Per-turn latency of the agent's last conversations
 	uv run python -m scripts.latency_report
