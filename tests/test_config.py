@@ -11,6 +11,7 @@ REQUIRED_ENV = {
     "ELEVENLABS_AGENT_ID": "agent_test",
     "ACCESS_CODES": "first-access-code-0123, second-access-code-4567",
     "AGENT_LLM_SECRET": "agent-llm-secret-0123456789abcdefgh",
+    "AI_GATEWAY_API_KEY": "test-gateway-key",
 }
 
 

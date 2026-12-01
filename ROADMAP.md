@@ -24,9 +24,10 @@ Exit criterion: I complete a full Python interview with my own job offer and CV.
 
 Goal: someone else can use it without me being there.
 
-- [ ] Rubric derived from the job offer and scoring of each answer (Jev or alternative).
-- [ ] Decide whether to follow up or move on based on the score.
-- [ ] Final report: scores per criterion, fit with the offer, mistakes and model answers.
+- [x] Rubric derived from the job offer and scoring of each answer: each plan topic's `good_answer_signals`, scored by Jev (`app/judge/`, ADR 0001).
+- [x] Decide whether to follow up or move on based on the score (`app/services/interview_flow.py`, ADR 0003).
+- [ ] Tune the scoring policy thresholds against real interviews and human judgement. Known case: an honest "I don't know" gets rephrased instead of moving on.
+- [x] Final report: scores per criterion, fit with the offer, mistakes and model answers (`POST /interview-report`).
 - [ ] Text extraction from PDF and Word CVs.
 - [ ] Protection against instructions injected in the CV and the job offer.
 - [ ] Choose the cloud for the database (AWS RDS or Google Cloud SQL, free offers; see open decisions in `CLAUDE.md`), in an EU region, with a budget alert.
@@ -43,7 +44,11 @@ Exit criterion: 3 or 4 different people complete an interview and find the repor
 
 - [ ] Multiple job offers and CVs per user, to prepare several processes in parallel.
 - [ ] User accounts.
-- [ ] Live code editor during the interview (Python exercises).
+- [ ] Technical tests: a code editor (IDE-like) in the frontend where the candidate solves a technical exercise.
+  - Exercises derived from the job offer and the interview plan (stack, level, gaps found in the interview).
+  - Run the candidate's code against hidden tests in an isolated sandbox (never on the backend host), with time and memory limits.
+  - Score correctness (tests passed) plus code quality, and add the result to the final report.
+  - Open question: as a separate stage after the voice interview, or live during it with the interviewer commenting on the code.
 - [ ] Session history and progress.
 
 ## Phase 3: Growth
@@ -52,11 +57,12 @@ Exit criterion: 3 or 4 different people complete an interview and find the repor
 - [ ] English and other languages.
 - [ ] Pricing model and usage limits.
 - [ ] Possible offering for academies and companies.
+- [ ] Interviewer avatar (postponed). Options reviewed: an open-source 3D head in the browser (TalkingHead, free) or a realistic live avatar provider that plugs into the ElevenLabs agent (Anam fits our signed-URL flow; long sessions need a high-tier plan). Revisit once the voice interview has proven its value.
 
 ## Risks to watch
 
 - **Voice latency:** the response must arrive within 1-2 seconds or it stops feeling like an interview.
-- **Cost per minute:** voice is the most expensive part; calculate it before setting prices.
+- **Cost per minute:** voice is the most expensive part; calculate it before setting prices. We stay on ElevenLabs for now. If cost becomes the blocker, the fallback is a self-built voice layer (Pipecat with a free-tier streaming STT/TTS such as Azure Speech): free voices are intelligible in Spanish, but local Whisper is too slow on CPU for live turns.
 - **Score reliability:** compare scores with human judgement before presenting them as final.
 - **Privacy:** CVs and transcripts are personal data.
 - **Name:** check the domain and trademark (EUIPO) for "Sparring" before investing in branding.

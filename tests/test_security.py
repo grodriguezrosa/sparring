@@ -3,9 +3,9 @@ from fastapi.testclient import TestClient
 
 from app.api.deps import get_llm
 from app.config import Settings, get_settings
-from app.llm.fake import FakeLLM
 from app.main import app
 from tests.conftest import TEST_ACCESS_CODE, make_test_settings
+from tests.fakes.llm import FakeLLM
 
 PAID_ENDPOINTS = ["/profile", "/interview-plan", "/voice-session"]
 

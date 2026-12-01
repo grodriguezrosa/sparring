@@ -4,11 +4,12 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
 
-from app.api.deps import get_conversation_store, get_voice_quota
+from app.api.deps import get_conversation_store, get_judge, get_voice_quota
 from app.config import Settings, get_settings
 from app.main import app
 from app.services.conversations import ConversationStore
 from app.services.quota import DailyQuota
+from tests.fakes.judge import FakeJudge
 
 TEST_ACCESS_CODE = "test-access-code-0123456789"
 TEST_VOICE_LIMIT = 3
@@ -21,6 +22,7 @@ def make_test_settings() -> Settings:
         elevenlabs_api_key=SecretStr("test-elevenlabs-key"),
         elevenlabs_agent_id="agent_test",
         agent_llm_secret=SecretStr(TEST_AGENT_LLM_SECRET),
+        ai_gateway_api_key=SecretStr("test-gateway-key"),
         access_codes=[SecretStr(TEST_ACCESS_CODE)],
     )
 
@@ -45,7 +47,14 @@ def client(request: pytest.FixtureRequest) -> Iterator[TestClient]:
         conversations = ConversationStore()
         app.dependency_overrides[get_voice_quota] = lambda: quota
         app.dependency_overrides[get_conversation_store] = lambda: conversations
+        # Never the real Jev in normal tests. With no assessments it acts as "judge down";
+        # tests that need scores override get_judge again.
+        app.dependency_overrides[get_judge] = lambda: FakeJudge([])
 
     access_code = settings.access_codes[0].get_secret_value()
-    yield TestClient(app, headers={"X-Access-Code": access_code})
+    # `with` keeps ONE event loop for the whole test, like uvicorn in production, and runs
+    # the app's lifespan. Without it every request gets a new loop, and the shared HTTP
+    # client (bound to the first one) fails with "Event loop is closed".
+    with TestClient(app, headers={"X-Access-Code": access_code}) as test_client:
+        yield test_client
     app.dependency_overrides.clear()  # so one test does not leak into the next

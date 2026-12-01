@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     # endpoint. Stored in ElevenLabs as a workspace secret.
     agent_llm_secret: SecretStr
 
+    # Jev, the answer judge, through the Vercel AI Gateway (ADR 0001). The model version is
+    # pinned so that scores do not change silently when Jev is updated.
+    ai_gateway_api_key: SecretStr
+    ai_gateway_base_url: str = "https://ai-gateway.vercel.sh"
+    jev_model: str = "typesafe-ai/jev-1.14.0"
+
     # Comma-separated in .env: ACCESS_CODES=code-for-me,code-for-tester-1
     access_codes: Annotated[list[SecretStr], NoDecode] = Field(min_length=1)
     voice_sessions_per_code_per_day: int = Field(default=3, ge=1)

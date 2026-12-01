@@ -1,8 +1,9 @@
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from app.schemas.interview_plan import InterviewPlan
+from app.services.interview_flow import InterviewProgress
 
 # The browser has 15 minutes to start the conversation, and the agent cuts it at 35
 # minutes (ElevenLabs dashboard). Two hours covers both with a wide margin.
@@ -21,6 +22,8 @@ class InterviewSession:
     access_id: str  # hash of the access code that started it, never the code
     plan: InterviewPlan
     started_at: datetime
+    # The session itself never changes; its progress (topic, scores...) does, every turn.
+    progress: InterviewProgress = field(default_factory=InterviewProgress)
 
 
 class ConversationStore:

@@ -2,8 +2,8 @@ import pytest
 from pydantic import BaseModel
 
 from app.llm.base import LLMClient
-from app.llm.fake import FakeLLM
 from app.llm.structured import LLMOutputError, generate_structured
+from tests.fakes.llm import FakeLLM
 
 pytestmark = pytest.mark.anyio  # every test in this file is async
 

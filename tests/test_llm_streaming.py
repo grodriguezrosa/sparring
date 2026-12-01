@@ -10,7 +10,7 @@ from pydantic import SecretStr, ValidationError
 from app.config import get_settings
 from app.llm.base import ChatMessage, LLMProviderError
 from app.llm.deepseek import DeepSeekLLM
-from app.llm.fake import FakeLLM
+from tests.fakes.llm import FakeLLM
 
 pytestmark = pytest.mark.anyio
 

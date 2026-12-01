@@ -7,10 +7,10 @@ from fastapi.testclient import TestClient
 
 from app.api.deps import get_llm
 from app.llm.base import ChatMessage, LLMClient, LLMProviderError
-from app.llm.fake import FakeLLM
 from app.llm.untrusted import TAG, UNTRUSTED_DATA_POLICY
 from app.main import app
 from app.schemas.profile import Profile
+from tests.fakes.llm import FakeLLM
 
 FIXTURES = Path(__file__).parent / "fixtures"
 JOB_OFFER = (FIXTURES / "job_offer_python.txt").read_text(encoding="utf-8")

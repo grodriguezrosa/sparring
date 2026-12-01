@@ -7,11 +7,11 @@ from fastapi.testclient import TestClient
 
 from app.api.deps import get_llm
 from app.llm.base import LLMClient
-from app.llm.fake import FakeLLM
 from app.llm.untrusted import TAG, UNTRUSTED_DATA_POLICY
 from app.main import app
 from app.schemas.interview_plan import Importance, PlanDraft
 from app.services.interview_plan import allocate_minutes
+from tests.fakes.llm import FakeLLM
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PROFILE: dict[str, Any] = json.loads((FIXTURES / "sample_profile.json").read_text("utf-8"))
